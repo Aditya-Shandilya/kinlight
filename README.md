@@ -53,3 +53,22 @@ You can also host the whole game on a server instead: `render.yaml` has settings
 Run the checks with `npm test`. Costs, limits and goals are at the top and bottom of `engine.js`.
 
 Settings (environment variables): `PORT`, `KINLIGHT_DATA` (save folder), `AWAY_MS`, `BOT_MS`, `OFFER_MS`.
+
+## Contributing
+
+There are two branches: `source` is the whole project, and `main` is only the published page. Work on `source`.
+
+1. Fork the repository, then clone your fork.
+2. Run `npm install`, then `npm start`, and open http://localhost:3000. Add bots to try things on your own.
+3. Make your change on a new branch and run `npm test`.
+4. Open a pull request into `source`.
+
+Found a bug or have an idea? Open an issue.
+
+### Publishing the page
+
+Merging does not change what players see. The owner publishes `public/` from an up-to-date `source` branch:
+
+```powershell
+git push origin "$(git subtree split --prefix public source):main"
+```
