@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Kinlight</title>
+<meta name="description" content="Wash up on different shores. Build your way back to each other. An online island game for 2 to 6 friends.">
+<meta name="theme-color" content="#0d4a58">
+<link rel="icon" href="icon.svg">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito:wght@500;700;800&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-screen="home">
+<main id="home">
+  <div id="poster"></div>
+  <form id="entry">
+    <h1>Kinlight</h1>
+    <p>You and your friends wash up on different shores. Build your way back to each other.</p>
+    <label for="name">Your name</label>
+    <input id="name" maxlength="16" autocomplete="nickname" required>
+    <label for="memory">Remember when… <small>(a memory your friends will know)</small></label>
+    <input id="memory" maxlength="140" autocomplete="off" placeholder="we missed the last train home">
+    <p class="hint">It stays hidden until your trail reaches one of them.</p>
+    <div id="joinrow"><input id="code" maxlength="5" placeholder="Code" aria-label="Island code" autocomplete="off" autocapitalize="characters" spellcheck="false"><button class="btn" type="submit" id="join">Join friends</button></div>
+    <button class="btn main" type="button" id="create">Start a new island</button>
+    <button class="link" type="button" data-do="rules">How to play</button>
+  </form>
+</main>
+<main id="lobby"></main>
+<main id="game">
+  <header id="players"></header>
+  <section id="sea"><svg id="board" role="group" aria-label="Island map"></svg>
+    <div id="zoom"><button data-do="zoomin" aria-label="Zoom in">+</button><button data-do="zoomout" aria-label="Zoom out">−</button><button data-do="zoomfit">Fit</button></div>
+    <div id="offer"></div>
+  </section>
+  <footer id="dock"><div id="prompt" aria-live="polite"></div><div id="hand"></div><div id="actions"></div></footer>
+</main>
+<aside id="side" aria-label="Chat and history">
+  <div id="sidehead"><b>Campfire</b><button class="link" data-do="side">Close</button></div>
+  <div id="log" role="log"></div>
+  <div id="quick"></div>
+  <form id="chatform"><input id="chat" maxlength="240" placeholder="Say something" aria-label="Message" autocomplete="off"><button class="btn" type="submit">Send</button></form>
+</aside>
+<nav id="tools"><button data-do="side" id="sidebtn">Chat</button><button data-do="copy">Invite</button><button data-do="rules">Rules</button><button data-do="sfx" id="sfxbtn"></button><button data-do="music" id="musicbtn"></button><button data-do="askleave">Leave</button></nav>
+<div id="toasts" aria-live="polite"></div>
+<div id="lost" role="status">Connection lost. Finding the island again…</div>
+<dialog id="modal"></dialog>
+<script type="module" src="app.js"></script>
+</body>
+</html>
