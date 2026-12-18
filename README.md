@@ -37,6 +37,7 @@ You can also host the whole game on a server instead: `render.yaml` has settings
 
 ## Good to know
 
+- **The 3D island:** drag to turn it, scroll or pinch to zoom, and drag with the right button or two fingers to move. **Fit** puts it back. The **3D on** button switches to a flat map for slow devices.
 - **Dropped out?** Open the same link on the same device and browser to get your seat back. A bot covers for you after a minute.
 - **Late friend?** They can watch, or take over a bot's seat.
 - **Server restarted on your computer?** Games are saved in `data/` and carry on.
@@ -47,7 +48,7 @@ You can also host the whole game on a server instead: `render.yaml` has settings
 | --- | --- |
 | `engine.js` | All the rules, the islands and the bots |
 | `server.js` | Rooms, seats, reconnects, clocks, saving |
-| `public/` | The page: `app.js`, `net.js` (peer to peer), `art.js`, `sound.js`, `style.css` |
+| `public/` | The page: `app.js`, `net.js` (peer to peer), `board3d.js` (the 3D island), `art.js`, `sound.js`, `style.css` |
 
 Run the checks with `npm test`. Costs, limits and goals are at the top and bottom of `engine.js`.
 

@@ -32,6 +32,18 @@ let hostId = readHash()[1], door = null;
 let S = null, G = null, ws = null, code = readHash()[0], tries = 0, heard = 0, seenEvent = null, seenChat = null, clockEnd = null;
 let ui = { mode: null, sel: null, card: null, modal: null, draft: null, pick: {} }, fresh = new Set(), woke = null, moments = [], gained = new Set(), cam = { k: 1, x: 0, y: 0 }, bubbles = {};
 
+// ---------- 3D ----------
+// The 3D island loads while people gather in the lobby. Until it is ready, or where it cannot run, the flat map is used.
+let view3d = null, want3d = store.get('3d') !== '0', raising = false;
+async function raise3d() {
+  if (!want3d || view3d || raising) return;
+  raising = true;
+  const fail = e => { view3d = null; want3d = false; console.warn('3D is not available, using the flat map.', e ?? ''); render(); };
+  try { view3d = (await import('./board3d.js')).createBoard($('#stage'), { onPick: choose, onFail: fail, dock: $('#dock') }); window.kinlight3d = view3d; } catch (e) { fail(e); }
+  raising = false; render();
+}
+function choose(id) { if (touch) { ui.sel = id; drawBoard(); drawDock(); } else place(id); } // fingers get a second chance
+
 // ---------- connection ----------
 const SOCKET = `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws`;
 function connect() {
@@ -41,7 +53,8 @@ function connect() {
   s.onopen = () => {
     heard = Date.now(); tries = 0; document.body.classList.remove('lost');
     const token = code && store.get('seat-' + code);
-    if (token) send({ t: 'join', code, token, quiet: true });
+    if (waiting) { const m = waiting; waiting = null; send(m); }
+    else if (token) send({ t: 'join', code, token, quiet: true });
     else if (S && code) send({ t: 'join', code, name: $('#name').value, memory: $('#memory').value });
   };
   s.onmessage = e => { if (s !== ws) return; heard = Date.now(); hear(JSON.parse(e.data)); };
@@ -52,7 +65,12 @@ function connect() {
     connect.t = setTimeout(connect, Math.min(8000, 400 * 2 ** tries++) * (.7 + Math.random() * .6));
   };
 }
-const send = m => { if (ws?.readyState === 1) ws.send(JSON.stringify(m)); else toast('Still reconnecting. Try again in a moment.', true); };
+let waiting = null; // a tap on Join or Start made before the connection was ready
+const send = m => {
+  if (ws?.readyState === 1) ws.send(JSON.stringify(m));
+  else if (['create', 'join'].includes(m.t)) { waiting = m; toast('Connecting…'); }
+  else toast('Still reconnecting. Try again in a moment.', true);
+};
 const act = a => { ui.mode = ui.sel = ui.card = null; send({ t: 'act', a }); };
 setInterval(() => { if (ws?.readyState !== 1) return; if (Date.now() - heard > 45000) ws.close(); else ws.send('{"t":"ping"}'); }, 15000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden && ws?.readyState > 1) { tries = 0; connect(); } });
@@ -79,14 +97,14 @@ function news(old) {
     if (['hearth', 'hall', 'beacon'].includes(e.k)) fresh.add('v' + e.v);
     if (e.k === 'trail') fresh.add('e' + e.e);
     if (e.k === 'wake' || e.k === 'again') { woke = e.n; sound.play('wake'); }
-    if (e.k === 'roll') sound.play('roll');
+    if (e.k === 'roll') { sound.play('roll'); view3d?.roll(e.dice); }
     if (['hearth', 'hall', 'trail', 'keepsake'].includes(e.k)) sound.play('build');
     if (e.k === 'beacon') sound.play('beacon');
     if (e.k === 'fog') sound.play('fog');
     if (['deal', 'offer'].includes(e.k)) sound.play('trade');
     if (e.k === 'turn' && e.p === G.me) { sound.play('turn'); if (document.hidden) document.title = 'Your turn! Kinlight'; }
-    if (e.k === 'reunion') { moments.push(e); sound.play('reunion'); }
-    if (e.k === 'win') { sound.play('win'); moments.push(e); }
+    if (e.k === 'reunion') { moments.push(e); sound.play('reunion'); view3d?.celebrate(26); }
+    if (e.k === 'win') { sound.play('win'); moments.push(e); view3d?.celebrate(90); }
     if (['beacon', 'deal', 'play', 'dawn', 'fog'].includes(e.k) && e.p !== G.me || e.k === 'dawn') toast(say(e), false, true);
   }
   seenEvent = G.eventNo;
@@ -140,8 +158,9 @@ function render() {
   const screen = !S ? 'home' : G ? 'game' : 'lobby';
   if (document.body.dataset.screen !== screen) { document.body.dataset.screen = screen; cam = { k: 1, x: 0, y: 0 }; }
   $('#sfxbtn').textContent = 'Sound ' + (sound.on.sfx ? 'on' : 'off'); $('#musicbtn').textContent = 'Music ' + (sound.on.music ? 'on' : 'off');
+  $('#viewbtn').textContent = '3D ' + (want3d ? 'on' : 'off'); view3d?.setActive(screen === 'game' && want3d);
   if (!S) return;
-  drawLog();
+  raise3d(); drawLog();
   if (!G) return drawLobby();
   drawPlayers(); drawBoard(); drawOffer(); drawDock(); drawModal();
 }
@@ -187,6 +206,8 @@ function mode() {
 }
 let box = [0, 0, 100, 100];
 function drawBoard() {
+  const deep = !!view3d && want3d; $('#stage').hidden = !deep; $('#board').toggleAttribute('hidden', deep);
+  if (deep) return drawDeep();
   const { tiles, verts, edges, beacons } = G.board, r = $('#sea').getBoundingClientRect();
   const ext = k => [Math.min(...verts.map(v => v[k])), Math.max(...verts.map(v => v[k]))], [x0, x1] = ext('x'), [y0, y1] = ext('y');
   const turn = (x1 - x0 > y1 - y0) !== (r.width > r.height); // turn the island to suit the screen
@@ -214,12 +235,22 @@ function drawBoard() {
   }
   $('#board').innerHTML = h;
 }
+function drawDeep() {
+  const m = mode(), s = G.spots, { tiles, verts } = G.board, name = i => `${tiles[i].t} ${tiles[i].n}`; let spots = [];
+  if (m && s) {
+    if (m === 'trail' || m === 'shortcut') spots = s.e.map(id => ({ id, kind: 'e', label: 'Lay a trail here' }));
+    if (m === 'hearth') spots = s.v.map(id => ({ id, kind: 'v', label: `Build here: ${verts[id].tiles.map(name).join(', ')}` }));
+    if (m === 'hall') spots = s.hall.map(id => ({ id, kind: 'hall', label: `Raise a hall here: ${verts[id].tiles.map(name).join(', ')}` }));
+    if (m === 'fog' || m === 'keeper') spots = s.tiles.map(id => ({ id, kind: 't', label: `Send the fog to ${name(id)}` }));
+  }
+  view3d.update(G, { spots, sel: ui.sel, fresh, woke });
+}
 function aim() {
   const w = box[2] / cam.k, h = box[3] / cam.k;
   cam.x = Math.max(-box[2] / 2, Math.min(box[2] / 2, cam.x)); cam.y = Math.max(-box[3] / 2, Math.min(box[3] / 2, cam.y));
   $('#board').setAttribute('viewBox', `${box[0] + (box[2] - w) / 2 + cam.x} ${box[1] + (box[3] - h) / 2 + cam.y} ${w} ${h}`);
 }
-const zoom = f => { cam.k = Math.max(1, Math.min(4, cam.k * f)); if (cam.k === 1) cam.x = cam.y = 0; aim(); };
+const zoom = f => { if (view3d && want3d) return view3d.zoom(f); cam.k = Math.max(1, Math.min(4, cam.k * f)); if (cam.k === 1) cam.x = cam.y = 0; aim(); };
 
 function drawOffer() {
   const t = G.trade, el = $('#offer'); if (!t) { el.innerHTML = ''; return; }
@@ -355,6 +386,7 @@ const DO = {
   rules: () => open('rules'), close: closeModal, askleave: () => open('leave'), leave: () => { closeModal(); send({ t: 'leave' }); },
   side: () => { document.body.classList.toggle('side'); $('#sidebtn').classList.remove('unread'); $('#log').scrollTop = 1e6; if (G) drawBoard(); },
   sfx: () => { sound.toggle('sfx'); render(); }, music: () => { sound.toggle('music'); render(); },
+  view: () => { want3d = !want3d; store.set('3d', want3d ? '1' : '0'); render(); },
   zoomin: () => zoom(1.4), zoomout: () => zoom(1 / 1.4), zoomfit: () => zoom(.01),
   copy: async () => {
     if (!S) return; if (atHome) goOnline();
@@ -392,7 +424,7 @@ document.addEventListener('pointerdown', e => { touch = e.pointerType === 'touch
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-do]'); if (b && !b.disabled) return DO[b.dataset.do]?.(b.dataset);
   const s = e.target.closest('.spot'); if (!s || dragged) return;
-  const id = n(s.dataset.id); if (touch) { ui.sel = id; drawBoard(); drawDock(); } else place(id); // fingers get a second chance
+  choose(n(s.dataset.id));
 });
 document.addEventListener('keydown', e => {
   const s = e.target.closest?.('.spot'); if (s && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); place(n(s.dataset.id)); }

@@ -30,7 +30,7 @@
 <main id="lobby"></main>
 <main id="game">
   <header id="players"></header>
-  <section id="sea"><svg id="board" role="group" aria-label="Island map"></svg>
+  <section id="sea"><svg id="board" role="group" aria-label="Island map"></svg><div id="stage" role="group" aria-label="Island map in 3D" hidden></div>
     <div id="zoom"><button data-do="zoomin" aria-label="Zoom in">+</button><button data-do="zoomout" aria-label="Zoom out">−</button><button data-do="zoomfit">Fit</button></div>
     <div id="offer"></div>
   </section>
@@ -42,7 +42,7 @@
   <div id="quick"></div>
   <form id="chatform"><input id="chat" maxlength="240" placeholder="Say something" aria-label="Message" autocomplete="off"><button class="btn" type="submit">Send</button></form>
 </aside>
-<nav id="tools"><button data-do="side" id="sidebtn">Chat</button><button data-do="copy">Invite</button><button data-do="rules">Rules</button><button data-do="sfx" id="sfxbtn"></button><button data-do="music" id="musicbtn"></button><button data-do="askleave">Leave</button></nav>
+<nav id="tools"><button data-do="side" id="sidebtn">Chat</button><button data-do="copy">Invite</button><button data-do="rules">Rules</button><button data-do="view" id="viewbtn"></button><button data-do="sfx" id="sfxbtn"></button><button data-do="music" id="musicbtn"></button><button data-do="askleave">Leave</button></nav>
 <div id="toasts" aria-live="polite"></div>
 <div id="lost" role="status">Connection lost. Finding the island again…</div>
 <dialog id="modal"></dialog>

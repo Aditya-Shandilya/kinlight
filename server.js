@@ -2,9 +2,10 @@
 import http from 'node:http';
 import { readFileSync, writeFileSync, mkdirSync, renameSync, existsSync } from 'node:fs';
 import { networkInterfaces } from 'node:os';
-import { randomBytes, randomInt } from 'node:crypto';
+import { createHash, randomBytes, randomInt } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
+import { gzipSync } from 'node:zlib';
 import { WebSocketServer } from 'ws';
 import { newGame, act, view, botMove, idleMove, goal, MAPS } from './engine.js';
 
@@ -26,17 +27,27 @@ const oops = m => { throw new Error(m); };
 
 // ---------- web page ----------
 const FILES = { '/': ['index.html', 'text/html'], '/app.js': ['app.js', 'text/javascript'], '/art.js': ['art.js', 'text/javascript'],
-  '/sound.js': ['sound.js', 'text/javascript'], '/net.js': ['net.js', 'text/javascript'], '/peerjs.min.js': ['peerjs.min.js', 'text/javascript'], '/style.css': ['style.css', 'text/css'], '/icon.svg': ['icon.svg', 'image/svg+xml'] };
+  '/sound.js': ['sound.js', 'text/javascript'], '/net.js': ['net.js', 'text/javascript'], '/peerjs.min.js': ['peerjs.min.js', 'text/javascript'],
+  '/board3d.js': ['board3d.js', 'text/javascript'], '/three.module.min.js': ['three.module.min.js', 'text/javascript'], '/OrbitControls.js': ['OrbitControls.js', 'text/javascript'], '/style.css': ['style.css', 'text/css'], '/icon.svg': ['icon.svg', 'image/svg+xml'] };
+const packed = new Map(); // compressed copies, so phones load the 3D code quickly
+function page(name) {
+  const raw = readFileSync(path.join(HERE, 'public', name)), tag = '"' + createHash('sha1').update(raw).digest('base64url') + '"';
+  if (packed.get(name)?.tag !== tag) packed.set(name, { tag, raw, gz: gzipSync(raw) });
+  return packed.get(name);
+}
 const server = http.createServer((req, res) => {
   const url = req.url.split('?')[0];
   if (url === '/healthz') return res.end('ok');
   const f = Object.hasOwn(FILES, url) ? FILES[url] : null;
   if (!f || !['GET', 'HEAD'].includes(req.method)) { res.writeHead(404); return res.end('Not found'); }
+  const { tag, raw, gz } = page(f[0]), zip = /\bgzip\b/.test(req.headers['accept-encoding'] ?? '');
+  if (req.headers['if-none-match'] === tag) { res.writeHead(304, { etag: tag, 'cache-control': 'no-cache' }); return res.end(); }
   res.writeHead(200, {
+    etag: tag, vary: 'accept-encoding', ...(zip ? { 'content-encoding': 'gzip' } : {}),
     'content-type': f[1] + '; charset=utf-8', 'cache-control': 'no-cache', 'x-content-type-options': 'nosniff', 'referrer-policy': 'no-referrer',
     'content-security-policy': "default-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src 'self' ws: wss: https://0.peerjs.com; img-src 'self' data:; frame-ancestors 'none'; base-uri 'none'",
   });
-  res.end(readFileSync(path.join(HERE, 'public', f[0])));
+  res.end(zip ? gz : raw);
 });
 
 // ---------- saving: a restart does not lose a game ----------

@@ -72,6 +72,6 @@ test('a table of bots plays to the end with a spectator, who can take over a sea
 test('only the page files are served', async t => {
   const s = await boot({ KINLIGHT_DATA: path.join(data, 'three') }); t.after(() => stop(s));
   const get = p => fetch(`http://localhost:${s.port}${p}`);
-  for (const p of ['/', '/app.js', '/art.js', '/sound.js', '/net.js', '/peerjs.min.js', '/style.css', '/icon.svg', '/healthz']) assert.equal((await get(p)).status, 200, p);
+  for (const p of ['/', '/app.js', '/art.js', '/sound.js', '/net.js', '/peerjs.min.js', '/board3d.js', '/three.module.min.js', '/OrbitControls.js', '/style.css', '/icon.svg', '/healthz']) assert.equal((await get(p)).status, 200, p);
   for (const p of ['/server.js', '/data/rooms.json', '/..%2fserver.js', '/__proto__', '/constructor']) assert.equal((await get(p)).status, 404, p);
 });
