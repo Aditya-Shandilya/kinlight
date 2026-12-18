@@ -72,3 +72,7 @@ Merging does not change what players see. The owner publishes `public/` from an 
 ```powershell
 git push origin "$(git subtree split --prefix public source):main"
 ```
+
+## Licence
+
+MIT, see [LICENSE](LICENSE). Three.js and PeerJS are also MIT, under their own copyright: see `public/three-LICENSE.txt` and `public/peerjs-LICENSE.txt`.
